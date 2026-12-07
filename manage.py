@@ -1,6 +1,6 @@
 """One-off and scheduled jobs.
 
-  python manage.py setup-labels   create the three labels (once), print their ids
+  python manage.py setup-labels   create the four labels (once), print their ids
   python manage.py sweep          re-label recent orders the webhook missed
                                   (run nightly; Trybe has no webhook replay)
 """
@@ -25,6 +25,7 @@ LABELS = {  # name -> colour (lower-case hex, as Trybe requires)
     "First Timer": "#ffd166",
     "Member": "#06d6a0",
     "Non-member": "#ef476f",
+    "Recovered": "#118ab2",
 }
 SWEEP_HOURS = int(os.getenv("SWEEP_HOURS", "36"))
 # Sites the labels are enabled for, e.g. SITES=philadelphia  (default: all).

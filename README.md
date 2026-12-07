@@ -8,6 +8,7 @@ membership to.
 | **Member** | Customer has a qualifying membership, or buys one in this order |
 | **Non-member** | Everyone else |
 | **First Timer** (added on top) | No earlier submitted/settled order for this customer |
+| **Recovered** (added on top) | Returning customer whose last submitted/settled order was placed more than 6 months (`RECOVERED_DAYS`) before this one |
 | **Order note** `[Membership pitch] ...` | Non-member who would have saved as a member: day pass (Core discount by site and weekday) and treatments (list price x 0.90) |
 
 Orders with no customer attached are skipped.
@@ -17,7 +18,7 @@ Orders with no customer attached are skipped.
 1. Create a Trybe API token, ideally on a dedicated "Automation" user: order
    notes show that user as the author.
 2. `pip install -r requirements.txt`
-3. `TRYBE_API_TOKEN=... python manage.py setup-labels` and copy the three
+3. `TRYBE_API_TOKEN=... python manage.py setup-labels` and copy the four
    `LABEL_ID_*` lines it prints into the environment.
 4. Deploy `uvicorn app:app --host 0.0.0.0 --port $PORT` (Render web service).
 5. In Trybe, for **each site**: Settings -> Integrations -> Webhooks -> New
@@ -34,6 +35,8 @@ Orders with no customer attached are skipped.
 | `TRYBE_WEBHOOK_SECRET` | yes (web service) | 12+ chars, same on every site's config |
 | `LABEL_ID_FIRST_TIMER`, `LABEL_ID_NON_MEMBER` | yes | From `setup-labels` or the Trybe label response |
 | `LABEL_ID_MEMBER` | no | Blank = members are left unlabelled |
+| `LABEL_ID_RECOVERED` | no | Blank = no Recovered label |
+| `RECOVERED_DAYS` | no | Days without an order before a returning customer counts as Recovered, default `183` |
 | `TRYBE_BASE_URL` | no | `https://api.playground.try.be` to test |
 | `DRY_RUN` | no | `1` logs decisions without writing to Trybe |
 | `MEMBER_TREATMENT_DISCOUNT` | no | Default `0.10` |

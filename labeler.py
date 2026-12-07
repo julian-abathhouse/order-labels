@@ -6,6 +6,8 @@ Membership status (exactly one):
   Member      customer has a qualifying membership, or buys one in this order
   Non-member  everyone else
 First Timer (added on top): customer has no earlier submitted/settled order.
+Recovered (added on top): customer has an earlier submitted/settled order, but
+  none placed in the RECOVERED_DAYS (default 183) before this one.
 Pitch note (Non-member only): what the guest would have saved as a member on
   their day pass (Core discount by site and weekday) and on each treatment
   (list price x 0.90). Lines with no real saving are left out.
@@ -20,7 +22,7 @@ import os
 import re
 import time
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timedelta
 
 import httpx
 
@@ -33,6 +35,10 @@ DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
 LABEL_FIRST_TIMER = os.getenv("LABEL_ID_FIRST_TIMER", "")
 LABEL_MEMBER = os.getenv("LABEL_ID_MEMBER", "")
 LABEL_NON_MEMBER = os.getenv("LABEL_ID_NON_MEMBER", "")
+LABEL_RECOVERED = os.getenv("LABEL_ID_RECOVERED", "")  # blank = not applied
+
+# A returning customer with no order in this many days counts as Recovered.
+RECOVERED_DAYS = int(os.getenv("RECOVERED_DAYS", "183"))
 
 MEMBER_DISCOUNT = float(os.getenv("MEMBER_TREATMENT_DISCOUNT", "0.10"))
 
@@ -180,6 +186,27 @@ def is_first_timer(order: dict, customer_orders: list[dict]) -> bool:
     return True
 
 
+def recovered_window_start(order: dict) -> str | None:
+    """submitted_at minus RECOVERED_DAYS, in the whole-second format Trybe accepts."""
+    try:
+        submitted = datetime.fromisoformat((order.get("submitted_at") or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return (submitted - timedelta(days=RECOVERED_DAYS)).replace(microsecond=0).isoformat()
+
+
+def is_recovered(order: dict, recent_orders: list[dict]) -> bool:
+    """No other submitted/settled order in the recovery window.
+
+    Only meaningful for a customer who is not a First Timer; `recent_orders`
+    are their orders submitted inside the window, up to this one.
+    """
+    return not any(
+        o.get("id") != order.get("id") and o.get("status") in LIVE_STATUSES
+        for o in recent_orders
+    )
+
+
 def _usd(cents: int) -> str:
     return f"${cents / 100:,.2f}".replace(".00", "")
 
@@ -264,6 +291,7 @@ class Decision:
     order_id: str
     member: bool = False
     first_timer: bool = False
+    recovered: bool = False
     note: str | None = None
     skipped: str | None = None
     actions: list[str] = field(default_factory=list)
@@ -296,6 +324,18 @@ def process_order(api: Trybe, order_id: str) -> Decision:
             per_page=10,
         ),
     )
+    window_start = recovered_window_start(order)
+    if not d.first_timer and window_start:
+        d.recovered = is_recovered(
+            order,
+            api.list_orders(
+                customer_id=customer_id,
+                status="settled,submitted",
+                submitted_at_from=window_start,
+                submitted_at_to=order.get("submitted_at"),
+                per_page=10,
+            ),
+        )
     d.note = None if d.member else pitch_note(order)
 
     _apply_labels(api, order, d)
@@ -309,9 +349,11 @@ def _apply_labels(api: Trybe, order: dict, d: Decision) -> None:
     want = {LABEL_MEMBER if d.member else LABEL_NON_MEMBER}
     if d.first_timer:
         want.add(LABEL_FIRST_TIMER)
+    if d.recovered:
+        want.add(LABEL_RECOVERED)
     # Only ever touch our own labels; staff labels are left alone.
     # A label id left blank (e.g. no Member label) is simply not applied.
-    ours = {LABEL_MEMBER, LABEL_NON_MEMBER, LABEL_FIRST_TIMER} - {""}
+    ours = {LABEL_MEMBER, LABEL_NON_MEMBER, LABEL_FIRST_TIMER, LABEL_RECOVERED} - {""}
     want &= ours
 
     for label_id in want - current:

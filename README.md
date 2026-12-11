@@ -9,7 +9,7 @@ membership to.
 | **Non-member** | Everyone else |
 | **First Timer** (added on top) | No earlier submitted/settled order for this customer |
 | **Recovered** (added on top) | Returning customer whose last submitted/settled order was placed more than 6 months (`RECOVERED_DAYS`) before this one |
-| **Order note** `[Membership pitch] ...` | Non-member who would have saved as a member: day pass (Core discount by site and weekday) and treatments (list price x 0.90) |
+| **Order note** `[Membership pitch] ...` | Non-member who would have saved as a member: day pass (Core discount by site and weekday) and treatments (list price x 0.80) |
 
 Orders with no customer attached are skipped.
 
@@ -39,7 +39,7 @@ Orders with no customer attached are skipped.
 | `RECOVERED_DAYS` | no | Days without an order before a returning customer counts as Recovered, default `183` |
 | `TRYBE_BASE_URL` | no | `https://api.playground.try.be` to test |
 | `DRY_RUN` | no | `1` logs decisions without writing to Trybe |
-| `MEMBER_TREATMENT_DISCOUNT` | no | Default `0.10` |
+| `MEMBER_TREATMENT_DISCOUNT` | no | Default `0.20` |
 | `MEMBER_TYPE_EXCLUDE` | no | Regex of membership type names that do not count as Member |
 | `DAY_PASS_DISCOUNT_<SITE>` | no | Core member day-pass discount, Mon..Sun. Plain number = % off, `$` = fixed dollars off. Defaults: NYC sites `30,30,30,30,25,$10,$10`; Philadelphia `35,35,35,35,15,$20,$20`; Berkeley Heights `25,25,25,25,15,$20,$20`. Override per site (`WILLIAMSBURG`, `FLATIRON`, `ATLANTIC_AVE`, `PHILADELPHIA`, `BERKELEY_HEIGHTS`) or all NYC sites at once with `DAY_PASS_DISCOUNT_NYC` |
 | `DAY_PASS_NAME` | no | Regex for session names that count as a day pass, default `day pass` |

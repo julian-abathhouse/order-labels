@@ -10,7 +10,7 @@ Recovered (added on top): customer has an earlier submitted/settled order, but
   none placed in the RECOVERED_DAYS (default 183) before this one.
 Pitch note (Non-member only): what the guest would have saved as a member on
   their day pass (Core discount by site and weekday) and on each treatment
-  (list price x 0.90). Lines with no real saving are left out.
+  (list price x 0.80). Lines with no real saving are left out.
 
 Everything is idempotent: labels are attached with the additive PUT, and the
 note is found by its marker and only rewritten if its text changed.
@@ -40,7 +40,7 @@ LABEL_RECOVERED = os.getenv("LABEL_ID_RECOVERED", "")  # blank = not applied
 # A returning customer with no order in this many days counts as Recovered.
 RECOVERED_DAYS = int(os.getenv("RECOVERED_DAYS", "183"))
 
-MEMBER_DISCOUNT = float(os.getenv("MEMBER_TREATMENT_DISCOUNT", "0.10"))
+MEMBER_DISCOUNT = float(os.getenv("MEMBER_TREATMENT_DISCOUNT", "0.20"))
 
 # Core member day-pass discount by visit weekday (Mon..Sun), per site.
 # A plain number is % off; a number with $ is a fixed dollar amount off.
@@ -245,7 +245,7 @@ def pitch_note(order: dict) -> str | None:
     All amounts are cents, pre-tax: price = list price, discount_amount =
     item-level discounts already applied.
       Treatments  package_items (NYC) and booking_items of type "appointment"
-                  (Philadelphia): member price = list x (1 - 10%).
+                  (Philadelphia): member price = list x (1 - 20%).
       Day pass    booking_items of type "session" named like a day pass:
                   Core member price by site and weekday. Only one pass is
                   quoted (the dearest), since the discount is the member's own.
